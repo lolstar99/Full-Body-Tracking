@@ -376,10 +376,11 @@ function updateFace(result) {
   const metrics = faceMetrics(landmarks);
   if (!metrics) return false;
   if (!neutralHead) neutralHead = { ...metrics };
+  const rollDelta = metrics.roll - neutralHead.roll;
   headPose = {
-    yaw: THREE.MathUtils.clamp((metrics.yaw - neutralHead.yaw) * 1.45, -0.85, 0.85),
+    yaw: THREE.MathUtils.clamp((metrics.yaw - neutralHead.yaw) * 1.45 + rollDelta * 0.35, -0.85, 0.85),
     pitch: THREE.MathUtils.clamp((metrics.pitch - neutralHead.pitch) * 1.25, -0.65, 0.65),
-    roll: THREE.MathUtils.clamp(metrics.roll - neutralHead.roll, -0.6, 0.6)
+    roll: THREE.MathUtils.clamp(rollDelta * 0.35, -0.25, 0.25)
   };
   const head = findBone("Head");
   if (head) {
