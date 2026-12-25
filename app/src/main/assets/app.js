@@ -29,6 +29,8 @@ let lastVideoTime = -1, frameCounter = 0, lastUiUpdate = 0, lastRenderSecond = 0
 let lastFrameStamp = 0, lastStepAt = 0, lastLeftRaised = false, lastRightRaised = false;
 let stepEvents = [], cadence = 0, movementSpeed = 0, previousHipY = null, jumpUntil = 0;
 let baselineTorso = null, crouchAmount = 0, appError = "";
+let aimReticle = null, aimRaycaster = new THREE.Raycaster(), aimPoint = new THREE.Vector2(), aimedTarget = null;
+let thumbClosedSince = 0, lastThumbClickAt = 0, thumbWasClosed = false, gunGestureActive = false;
 
 function setLoading(message) {
   ui.loadingText.textContent = message;
@@ -48,6 +50,10 @@ function initScene() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   host.appendChild(renderer.domElement);
+  aimReticle = document.createElement("div");
+  aimReticle.id = "handReticle";
+  aimReticle.innerHTML = "<span></span>";
+  document.body.appendChild(aimReticle);
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101d2b);
@@ -92,6 +98,7 @@ function initScene() {
     block.position.set(i * 2.6, block.geometry.parameters.height / 2, -6.8 - (i % 2) * 1.1);
     block.castShadow = true;
     block.receiveShadow = true;
+    block.userData.handTarget = true;
     scene.add(block);
   }
   const arch = new THREE.Mesh(
@@ -99,6 +106,7 @@ function initScene() {
     new THREE.MeshStandardMaterial({ color: 0x62d7d3, emissive: 0x145b61, emissiveIntensity: 0.65, metalness: 0.45 })
   );
   arch.position.set(-3.8, 1.35, -7.5);
+  arch.userData.handTarget = true;
   scene.add(arch);
 
   cameraRig = new THREE.Group();
@@ -393,10 +401,86 @@ function updateFace(result) {
   return true;
 }
 
+function pointDistance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+}
+
+function aimWithIndex(points) {
+  const tip = points[8];
+  if (!tip || !aimReticle) return;
+  const screenX = THREE.MathUtils.clamp(1 - tip.x, 0.015, 0.985);
+  const screenY = THREE.MathUtils.clamp(tip.y, 0.02, 0.98);
+  aimReticle.style.left = (screenX * 100) + "vw";
+  aimReticle.style.top = (screenY * 100) + "vh";
+  aimReticle.classList.add("visible");
+  aimPoint.set(screenX * 2 - 1, 1 - screenY * 2);
+  aimRaycaster.setFromCamera(aimPoint, leftCamera);
+  const targets = [];
+  scene.traverse((obj) => { if (obj.userData && obj.userData.handTarget) targets.push(obj); });
+  const hits = aimRaycaster.intersectObjects(targets, true);
+  aimedTarget = hits.length ? hits[0].object : null;
+  aimReticle.classList.toggle("on-target", !!aimedTarget);
+}
+
+function fireHandClick() {
+  if (!aimedTarget) {
+    setNotice("Clique detectado! Aponte o indicador para um objeto do cenário.");
+    return;
+  }
+  let target = aimedTarget;
+  while (target && !(target.userData && target.userData.handTarget)) target = target.parent;
+  if (target) {
+    const material = target.material;
+    if (material && material.emissive) {
+      const oldColor = material.emissive.clone();
+      material.emissive.set(0x55fff0);
+      material.emissiveIntensity = 1.5;
+      setTimeout(() => {
+        if (material.emissive) {
+          material.emissive.copy(oldColor);
+          material.emissiveIntensity = 0.65;
+        }
+      }, 180);
+    }
+    setNotice("Alvo atingido! Abra o polegar para preparar o próximo clique.");
+  }
+}
+
+function updateHandGunControl(points, timestamp) {
+  const wrist = points[0];
+  const indexExtended = pointDistance(points[8], wrist) > pointDistance(points[6], wrist) * 1.12;
+  const middleFolded = pointDistance(points[12], wrist) < pointDistance(points[10], wrist) * 1.08;
+  const ringFolded = pointDistance(points[16], wrist) < pointDistance(points[14], wrist) * 1.08;
+  const pinkyFolded = pointDistance(points[20], wrist) < pointDistance(points[18], wrist) * 1.08;
+  const palmWidth = pointDistance(points[5], points[17]);
+  const thumbClosed = pointDistance(points[4], points[5]) < Math.max(0.035, palmWidth * 0.58);
+  gunGestureActive = indexExtended && middleFolded && ringFolded && pinkyFolded;
+  if (!gunGestureActive) {
+    thumbClosedSince = 0;
+    thumbWasClosed = false;
+    if (aimReticle) aimReticle.classList.remove("visible", "on-target");
+    aimedTarget = null;
+    return;
+  }
+  aimWithIndex(points);
+  if (thumbClosed) {
+    if (!thumbClosedSince) thumbClosedSince = timestamp;
+    if (!thumbWasClosed && timestamp - thumbClosedSince >= 110 && timestamp - lastThumbClickAt >= 420) {
+      fireHandClick();
+      lastThumbClickAt = timestamp;
+      thumbWasClosed = true;
+    }
+  } else {
+    thumbClosedSince = 0;
+    thumbWasClosed = false;
+  }
+}
+
 function updateHands(result) {
   const hands = result && result.landmarks ? result.landmarks : [];
   const handedness = result && result.handednesses ? result.handednesses : [];
   currentHands = hands.length;
+  let controlHandFound = false;
   for (let h = 0; h < hands.length; h++) {
     const points = hands[h];
     if (!points || points.length < 21) continue;
@@ -405,7 +489,6 @@ function updateHands(result) {
     const side = category.includes("left") ? "Left" : "Right";
     const p = points.map((point) => landmarkVector(point, 1.15));
     setBoneDirection(side + "Hand", p[0], p[9]);
-
     const fingers = [
       { name: "Thumb", ids: [1, 2, 3, 4] },
       { name: "Index", ids: [5, 6, 7, 8] },
@@ -418,6 +501,16 @@ function updateHands(result) {
         setBoneDirection(side + "Hand" + finger.name + (segment + 1), p[finger.ids[segment]], p[finger.ids[segment + 1]]);
       }
     }
+    if (!controlHandFound) {
+      updateHandGunControl(points, performance.now());
+      controlHandFound = gunGestureActive;
+    }
+  }
+  if (!controlHandFound && aimReticle) {
+    aimReticle.classList.remove("visible", "on-target");
+    aimedTarget = null;
+    thumbClosedSince = 0;
+    thumbWasClosed = false;
   }
 }
 
