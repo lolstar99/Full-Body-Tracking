@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader } from "./vendor/GLTFLoader.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 
 const ASSET_ROOT = "https://appassets.androidplatform.net/assets/";
 const VISION_VERSION = "1.5.0";
@@ -24,7 +24,7 @@ let rigBones = new Map(), restPose = new Map(), avatarReady = false;
 let faceTask = null, handTask = null, poseTask = null, mediaStream = null;
 let vrMode = false, profile = "standing", headSensitivity = 1, maxMoveSpeed = 2.5;
 let neutralHead = null, headPose = { yaw: 0, pitch: 0, roll: 0 }, smoothedHead = { yaw: 0, pitch: 0, roll: 0 };
-let currentHands = 0, poseState = "none", fullBodyVisible = false;
+let currentHands = 0, poseState = "none", fullBodyVisible = false, faceSeen = false;
 let lastVideoTime = -1, frameCounter = 0, lastUiUpdate = 0, lastRenderSecond = 0, renderFrames = 0;
 let lastFrameStamp = 0, lastStepAt = 0, lastLeftRaised = false, lastRightRaised = false;
 let stepEvents = [], cadence = 0, movementSpeed = 0, previousHipY = null, jumpUntil = 0;
@@ -305,7 +305,7 @@ async function startVr() {
     mediaStream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
-        facingMode: { ideal: "user" },
+        facingMode: { exact: "user" },
         width: { ideal: 640 }, height: { ideal: 480 },
         frameRate: { ideal: 30, max: 30 }
       }
@@ -537,7 +537,7 @@ function trackingLoop() {
 }
 
 function updateBadges() {
-  const faceVisible = !!neutralHead && (Math.abs(headPose.yaw) + Math.abs(headPose.pitch) < 2);
+  const faceVisible = faceSeen;
   ui.faceBadge.classList.toggle("good", faceVisible);
   ui.faceBadge.classList.toggle("warn", !faceVisible);
   ui.handsBadge.classList.toggle("good", currentHands > 0);
