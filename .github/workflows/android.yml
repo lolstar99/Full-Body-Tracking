@@ -26,6 +26,9 @@ jobs:
           gradle-version: "9.6.0"
       - name: Download models and 3D avatar
         run: bash scripts/download-assets.sh
+      - name: Validate tracking JavaScript
+        run: node --input-type=module --check < app/src/main/assets/app.js
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload installable APK
