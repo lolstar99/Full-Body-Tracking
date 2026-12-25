@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#081018">
+  <title>Mobile VR — Full Body Tracking</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport" aria-label="Ambiente 3D estereoscópico"></div>
+
+  <main id="menu" class="glass">
+    <div class="brand"><span class="brand-mark">MV</span><span>MOBILE <b>VR</b></span><span class="build-tag">TRACKING LAB</span></div>
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">REALIDADE VIRTUAL • ANDROID</p>
+        <h1>Entre no seu<br><em>mundo virtual.</em></h1>
+        <p class="intro">Visor 3D estereoscópico com rastreamento de rosto, mãos e dedos. O rastreamento de pernas é ativado quando elas estão realmente visíveis para a câmera.</p>
+        <button id="startVr" class="primary">Iniciar VR <span>↗</span></button>
+        <p id="startupStatus" class="status-line"><i class="dot"></i> Preparando ambiente 3D…</p>
+      </div>
+      <div class="hero-side">
+        <div class="preview-frame">
+          <div class="preview-label"><span class="live-dot"></span> CÂMERA FRONTAL</div>
+          <video id="cameraPreview" autoplay muted playsinline></video>
+          <div id="previewPlaceholder" class="preview-placeholder"><span>◎</span><small>A câmera será ativada ao iniciar</small></div>
+        </div>
+        <div class="feature-row">
+          <div><strong>2</strong><small>VISÕES</small></div>
+          <div><strong>21</strong><small>PONTOS / MÃO</small></div>
+          <div><strong>65</strong><small>OSSOS NO AVATAR</small></div>
+        </div>
+      </div>
+    </div>
+    <section class="setup">
+      <div class="setup-head"><div><span class="eyebrow">CONFIGURAÇÃO</span><h2>Prepare o rastreamento</h2></div><span class="step-count">01 / 03</span></div>
+      <div class="setup-grid">
+        <article class="setup-card"><span class="number">01</span><div><b>Calibração da cabeça</b><p>Olhe para frente e toque em recalibrar dentro do VR.</p></div></article>
+        <article class="setup-card"><span class="number">02</span><div><b>Teste das mãos</b><p>Mostre as mãos à câmera para acompanhar os 21 pontos de cada uma.</p></div></article>
+        <article class="setup-card"><span class="number">03</span><div><b>Corpo inteiro</b><p>Para pernas e marcha, deixe o telefone apoiado e o corpo todo dentro do enquadramento.</p></div></article>
+      </div>
+      <p class="hardware-note"><b>Limite físico da câmera:</b> montado como visor, o celular fica diante dos olhos e a câmera frontal olha para o rosto. Ela não consegue enxergar as pernas atrás do aparelho. O app não inventa dados de partes fora do enquadramento.</p>
+    </section>
+    <footer>PROCESSAMENTO DE VISÃO NO DISPOSITIVO • PRIMEIRA INICIALIZAÇÃO PRECISA DE INTERNET PARA O RUNTIME DE IA</footer>
+  </main>
+
+  <section id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-brand"><span class="brand-mark small">MV</span><span>LIVE TRACKING</span></div>
+      <div class="tracking-pills">
+        <span id="faceBadge" class="pill"><i></i> Rosto</span>
+        <span id="handsBadge" class="pill"><i></i> Mãos 0/2</span>
+        <span id="poseBadge" class="pill"><i></i> Corpo —</span>
+      </div>
+      <button id="exitVr" class="exit-button">Sair <span>×</span></button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel">
+        <div class="panel-title">PERFIL DE RASTREAMENTO</div>
+        <div class="mode-switch">
+          <button id="standingMode" class="mode-button active">Em pé</button>
+          <button id="seatedMode" class="mode-button">Sentado</button>
+        </div>
+        <div class="control-line"><label for="sensitivity">Sensibilidade da cabeça</label><output id="sensitivityValue">1,0×</output></div>
+        <input id="sensitivity" type="range" min="0.4" max="2.2" step="0.1" value="1">
+        <div class="control-line"><label for="speed">Velocidade máxima</label><output id="speedValue">2,5 m/s</output></div>
+        <input id="speed" type="range" min="0.8" max="4" step="0.1" value="2.5">
+        <button id="recenter" class="secondary-button">◎ Recalibrar cabeça</button>
+      </div>
+      <div class="telemetry">
+        <div><span class="telemetry-label">CADÊNCIA</span><strong id="cadenceValue">—</strong><small>passos/min</small></div>
+        <div><span class="telemetry-label">AVATAR</span><strong id="avatarValue">Carregando</strong><small>modelo 3D</small></div>
+        <div><span class="telemetry-label">FPS 3D</span><strong id="fpsValue">—</strong><small>renderização</small></div>
+      </div>
+    </div>
+    <div id="notice" class="notice">Mostre o rosto para começar o rastreamento.</div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="loader"></div><span id="loadingText">Carregando ambiente…</span>
+  </div>
+  <video id="inferenceVideo" autoplay muted playsinline></video>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
