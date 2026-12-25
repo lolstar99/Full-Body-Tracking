@@ -1,0 +1,7 @@
+Avatar: Average Man — Base Bodies collection
+Creator: Vinish.Dev
+Source: https://vinish.dev/free-3d-models/base-bodies
+Download: https://characters.vinish.dev/h1-base-bodies/man-average.glb
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+Required attribution: "Base Bodies" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+Rig: 65-bone humanoid skeleton including individual finger phalanges.

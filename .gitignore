@@ -1,0 +1,11 @@
+.gradle/
+.gradle-cache/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+app/src/main/assets/models/*.task
+app/src/main/assets/models/*.glb
+app/src/main/assets/vendor/three.module.js
+app/src/main/assets/vendor/GLTFLoader.js
